@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeepSeek SRT 上传助手 + YouTube 字幕下载
 // @namespace    http://tampermonkey.net/
-// @version      3.18
+// @version      3.19
 // @description  在 DeepSeek 上传 .srt 字幕（自动伪装为 .txt）、按提示词批量总结 MD/SRT（并发 2），并在 YouTube 页面添加「下载字幕」按钮。
 // @author       Jerry
 // @match        https://chat.deepseek.com/*
@@ -1204,6 +1204,12 @@
     logMsg("已发送: " + file.name);
   }
 
+  // 轨道默认选中项：优先英语（en / en-US / en-GB 等），否则第一条
+  function defaultTrackIndex(tracks) {
+    const i = tracks.findIndex((t) => /^en(-|$)/i.test(t.languageCode || ""));
+    return i < 0 ? 0 : i;
+  }
+
   // 多轨道时下拉选择（不弹系统 prompt）
   function chooseTrack(tracks) {
     return new Promise((resolve) => {
@@ -1228,6 +1234,7 @@
           (t.kind === "asr" ? " [自动]" : "");
         select.appendChild(opt);
       });
+      select.value = String(defaultTrackIndex(tracks));
       const row = document.createElement("div");
       row.className = "ds-dialog-actions";
       // 关闭路径统一：Esc、点遮罩、两个按钮
